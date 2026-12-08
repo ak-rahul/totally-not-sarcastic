@@ -28,9 +28,11 @@ def resolve_precision(cfg: TrainConfig) -> str:
         return cfg.precision
     if not torch.cuda.is_available():
         return "fp32"
-    if torch.cuda.is_bf16_supported():
+    # Native bf16 needs Ampere (sm80+). Recent torch reports bf16 as supported on
+    # T4s via emulation, which runs at fp32 speed; fp16 is much faster there.
+    if torch.cuda.get_device_capability()[0] >= 8:
         return "bf16"
-    # DeBERTa-v3 overflows in fp16; T4s have no bf16, so it trains in fp32 there.
+    # DeBERTa-v3 overflows in fp16, so it trains in fp32 on T4s.
     return "fp32" if "deberta" in cfg.model_name.lower() else "fp16"
 
 

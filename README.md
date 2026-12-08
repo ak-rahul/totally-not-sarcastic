@@ -233,6 +233,7 @@ flowchart LR
 |---|---|---|:-:|
 | `roberta-base` *(default)* | `roberta-base` | `AK-Rahul/sarcasm-roberta` (upgrades the live model) | ~40 min |
 | `deberta-v3-base` | `microsoft/deberta-v3-base` | `AK-Rahul/sarcasm-deberta` | ~60–75 min |
+| `roberta-large` | `roberta-large` | `AK-Rahul/sarcasm-roberta-large` | ~60–80 min (T4 ×2) |
 | `smoke` | tiny random model | | ~1 min, CPU |
 
 Override from the command line: `--epochs`, `--model-name`, `--output-dir`, `--hub-repo`, `--max-rows`. Pick datasets with `data.sources` in the YAML.
