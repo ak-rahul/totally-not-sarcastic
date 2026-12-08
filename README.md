@@ -248,7 +248,7 @@ sarcasm hub card      # model card + labels on the live model, no retraining
 sarcasm hub deploy    # replace the Space with this dashboard
 ```
 
-Both take `--dry-run`. The **Deploy Space** GitHub workflow does the same on demand (Actions → Deploy Space → Run workflow; needs an `HF_TOKEN` repository secret).
+Both take `--dry-run`.
 
 ## 🛠️ Development
 
@@ -280,7 +280,7 @@ totally-not-sarcastic/
 │   ├── cli.py                the sarcasm command
 │   └── app/                  Gradio dashboard
 ├── tests/
-└── .github/workflows/        CI, Space deployment
+└── .github/workflows/        CI
 ```
 
 </details>

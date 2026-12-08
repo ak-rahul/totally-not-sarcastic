@@ -59,5 +59,4 @@ removed; they remain in git history.
   `deberta-v3-base` and a one-minute CPU smoke run.
 - Generated model card; `hub refresh-card` upgrades the already-deployed v1
   model repo without retraining.
-- Tests (pytest, tiny model), ruff, GitHub Actions CI and a manual Space
-  deployment workflow.
+- Tests (pytest, tiny model), ruff and GitHub Actions CI.
