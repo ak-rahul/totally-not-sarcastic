@@ -47,7 +47,7 @@ def push_model(folder: str | Path, repo_id: str, *, message: str = "Upload model
         repo_id=repo_id,
         repo_type="model",
         commit_message=message,
-        ignore_patterns=["checkpoints/**", "data/**", "runs/**", "*.pt"],
+        ignore_patterns=["checkpoints/**", "data/**", "runs/**", "*.pt", "training_args.bin"],
     )
     return f"https://huggingface.co/{repo_id}"
 

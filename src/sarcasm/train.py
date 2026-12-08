@@ -106,7 +106,10 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
     precision = resolve_precision(cfg)
     n_params = sum(p.numel() for p in model.parameters()) / 1e6
 
-    steps_per_epoch = max(1, len(train_ds) // (cfg.batch_size * cfg.gradient_accumulation))
+    # Trainer splits each batch over all visible GPUs (e.g. Kaggle T4 x2).
+    n_devices = max(1, torch.cuda.device_count())
+    global_batch = cfg.batch_size * n_devices * cfg.gradient_accumulation
+    steps_per_epoch = max(1, len(train_ds) // global_batch)
     warmup_steps = int(steps_per_epoch * cfg.epochs * cfg.warmup_ratio)
 
     def compute_metrics(pred: Any) -> dict[str, float]:
@@ -208,7 +211,8 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         "epochs": cfg.epochs,
         "epochs_run": round(float(trainer.state.epoch or 0), 2),
         "lr": cfg.lr,
-        "batch": cfg.batch_size * cfg.gradient_accumulation,
+        "batch": global_batch,
+        "n_devices": n_devices,
         "label_smooth": cfg.label_smoothing,
         "precision_str": precision,
         "n_params_M": round(n_params, 1),
