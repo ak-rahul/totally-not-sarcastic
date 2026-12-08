@@ -68,6 +68,26 @@ def _to_dataset(df: Any, tokenizer: Any, cfg: TrainConfig) -> Any:
     return ds.map(tok, batched=True, remove_columns=ds.column_names, desc="tokenize")
 
 
+class DivergenceError(RuntimeError):
+    """Training produced NaN/inf gradients; more steps would only waste GPU time."""
+
+
+def check_finite(logs: dict[str, Any]) -> None:
+    """Raise DivergenceError if a training log line shows NaN/inf gradients."""
+    value = logs.get("grad_norm")
+    if value is None:
+        return
+    try:
+        finite = np.isfinite(float(value))
+    except (TypeError, ValueError):
+        return
+    if not finite:
+        raise DivergenceError(
+            f"gradients became {value} at epoch {logs.get('epoch')}; "
+            "try a lower lr, more warmup or another precision"
+        )
+
+
 def predict_logits(trainer: Any, ds: Any) -> np.ndarray:
     """Logits for ``ds`` in dataset order.
 
@@ -105,10 +125,15 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         DataCollatorWithPadding,
         EarlyStoppingCallback,
         Trainer,
+        TrainerCallback,
         set_seed,
     )
 
     from sarcasm.model_card import render
+
+    class _StopOnNaN(TrainerCallback):
+        def on_log(self, args, state, control, logs=None, **kwargs):
+            check_finite(logs or {})
 
     set_seed(cfg.seed)
     out = Path(cfg.output_dir)
@@ -181,7 +206,10 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         data_collator=DataCollatorWithPadding(tokenizer),
         processing_class=tokenizer,
         compute_metrics=compute_metrics,
-        callbacks=[EarlyStoppingCallback(early_stopping_patience=cfg.early_stopping_patience)],
+        callbacks=[
+            EarlyStoppingCallback(early_stopping_patience=cfg.early_stopping_patience),
+            _StopOnNaN(),
+        ],
     )
     log.info("training %s (%.0fM params, %s)", cfg.model_name, n_params, precision)
     t0 = time.time()

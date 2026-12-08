@@ -48,3 +48,14 @@ def test_predict_logits_keeps_dataset_order(tiny_model, tokenizer, tmp_path):
             ]
         )
     np.testing.assert_allclose(got, want, atol=1e-4)
+
+
+def test_check_finite_stops_on_nan_gradients():
+    train_mod.check_finite({"loss": 0.7, "grad_norm": 1.2})
+    train_mod.check_finite({"eval_f1": 0.8})
+    for bad in (float("nan"), "nan", float("inf")):
+        try:
+            train_mod.check_finite({"grad_norm": bad, "epoch": 0.27})
+        except train_mod.DivergenceError:
+            continue
+        raise AssertionError(f"{bad!r} not caught")
