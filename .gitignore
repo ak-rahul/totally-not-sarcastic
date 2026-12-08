@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Training artifacts
+outputs/
+ckpt/
+runs/
+wandb/
+data/raw/
+*.safetensors
+*.bin
+
+# Gradio
+.gradio/
+flagged/
+
+# Secrets
+.env
