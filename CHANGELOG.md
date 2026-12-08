@@ -47,7 +47,11 @@ removed; they remain in git history.
 - `SarcasmDetector` library: batching, conversation threads, fast occlusion
   and LIME explanations, result caching, optional int8 quantization.
 - `sarcasm` CLI: `train`, `predict`, `thread`, `batch`, `evaluate`, `serve`,
-  `hub refresh-card`, `hub deploy-space`, `hub push`.
+  `hub refresh-card`, `hub deploy-space`, `hub push`, with short aliases
+  (`p`, `ui`, `eval`, `hub card`, `hub deploy`); `sarcasm train <name>` picks
+  `configs/<name>.yaml`.
+- Kaggle training in one cell (`scripts/kaggle.sh`): reads `HF_TOKEN` from
+  Kaggle secrets and Reddit SARC from an attached `danofer/sarcasm` input.
 - Dashboard: thread tab, CSV upload and download in batch, threshold slider,
   explanation shown after the verdict, model tab built from metadata, API tab,
   public `/score` and `/score_thread` endpoints.

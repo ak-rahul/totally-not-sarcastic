@@ -25,6 +25,22 @@ def test_predict_json(patched_detector, capsys):
     assert out["context"] == "rain again" and 0 <= out["p_sarcastic"] <= 1
 
 
+def test_short_aliases(patched_detector, capsys):
+    assert cli.main(["p", "Oh great", "--json"]) == 0
+    assert "p_sarcastic" in json.loads(capsys.readouterr().out)
+    parser = cli.build_parser()
+    assert parser.parse_args(["hub", "card"]).hub_cmd == "card"
+    assert parser.parse_args(["hub", "deploy"]).hub_cmd == "deploy"
+
+
+def test_resolve_config_by_name():
+    assert Path(cli.resolve_config("smoke")).resolve() == ROOT / "configs" / "smoke.yaml"
+    path = str(ROOT / "configs" / "smoke.yaml")
+    assert cli.resolve_config(path) == path
+    with pytest.raises(SystemExit):
+        cli.resolve_config("no-such-config")
+
+
 def test_batch_csv(patched_detector, tmp_path):
     src, dst = tmp_path / "in.csv", tmp_path / "out.csv"
     pd.DataFrame({"text": ["a", "b"], "context": ["", "x"]}).to_csv(src, index=False)

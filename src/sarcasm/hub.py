@@ -19,10 +19,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def get_token() -> str | None:
-    """HF token from HF_TOKEN / HUGGINGFACE_HUB_TOKEN, else Colab secrets, else cached login."""
+    """HF token from HF_TOKEN / HUGGINGFACE_HUB_TOKEN, Kaggle or Colab secrets, else cached login."""
     for var in ("HF_TOKEN", "HUGGINGFACE_HUB_TOKEN"):
         if os.environ.get(var):
             return os.environ[var]
+    try:
+        from kaggle_secrets import UserSecretsClient  # type: ignore[import-not-found]
+
+        return UserSecretsClient().get_secret("HF_TOKEN")
+    except Exception:
+        pass
     try:
         from google.colab import userdata  # type: ignore[import-not-found]
 

@@ -1,5 +1,5 @@
 # Default: upgrades the deployed model AK-Rahul/sarcasm-roberta in place.
-# Colab T4: ~35-45 min.  Run:  sarcasm train --config configs/roberta-base.yaml --push
+# Kaggle/Colab T4: ~35-45 min.  Run:  sarcasm train --push
 model_name: roberta-base
 input_format: pair_or_single
 max_length: 128

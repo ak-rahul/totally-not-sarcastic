@@ -1,4 +1,8 @@
-"""Command line: ``sarcasm train | predict | thread | batch | evaluate | serve | hub``."""
+"""Command line: ``sarcasm train | predict | thread | batch | evaluate | serve | hub``.
+
+Short aliases: ``p`` (predict), ``ui`` (serve), ``eval`` (evaluate),
+``hub card`` (refresh-card), ``hub deploy`` (deploy-space).
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,7 @@ import logging
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from sarcasm.config import DEFAULT_MODEL_REPO, DEFAULT_SPACE_REPO
 
@@ -34,12 +39,24 @@ def _detector(args: argparse.Namespace):
     )
 
 
+def resolve_config(name: str) -> str:
+    """A YAML path, or a bare name such as ``deberta-v3-base`` looked up in ``configs/``."""
+    if os.path.isfile(name):
+        return name
+    stem = name.removesuffix(".yaml")
+    for root in (Path.cwd(), Path(__file__).resolve().parents[2]):
+        path = root / "configs" / f"{stem}.yaml"
+        if path.is_file():
+            return str(path)
+    raise SystemExit(f"config {name!r} not found (try roberta-base, deberta-v3-base or smoke)")
+
+
 def cmd_train(args: argparse.Namespace) -> int:
     from sarcasm.config import TrainConfig
     from sarcasm.train import train
 
     cfg = TrainConfig.from_yaml(
-        args.config,
+        resolve_config(args.config_opt or args.config),
         model_name=args.model_name,
         output_dir=args.output_dir,
         epochs=args.epochs,
@@ -140,14 +157,14 @@ def cmd_serve(args: argparse.Namespace) -> int:
 def cmd_hub(args: argparse.Namespace) -> int:
     from sarcasm import hub
 
-    if args.hub_cmd == "refresh-card":
+    if args.hub_cmd in ("refresh-card", "card"):
         files = hub.refresh_model_card(args.repo, dry_run=args.dry_run)
         if args.dry_run:
             print(files["README.md"])
         print(
             ("would update " if args.dry_run else "updated ") + f"{args.repo}: {', '.join(files)}"
         )
-    elif args.hub_cmd == "deploy-space":
+    elif args.hub_cmd in ("deploy-space", "deploy"):
         print(hub.deploy_space(args.space, dry_run=args.dry_run))
     elif args.hub_cmd == "push":
         print(hub.push_model(args.folder, args.repo))
@@ -160,7 +177,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     t = sub.add_parser("train", help="fine-tune, calibrate, evaluate and save a model")
-    t.add_argument("--config", default="configs/roberta-base.yaml")
+    t.add_argument(
+        "config",
+        nargs="?",
+        default="roberta-base",
+        help="config name in configs/ or a YAML path (default: %(default)s)",
+    )
+    t.add_argument("--config", dest="config_opt", help=argparse.SUPPRESS)
     t.add_argument("--push", action="store_true", help="push to hub_repo when done")
     t.add_argument("--model-name")
     t.add_argument("--output-dir")
@@ -169,7 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--max-rows", type=int, help="cap rows per source (quick runs)")
     t.set_defaults(func=cmd_train)
 
-    pr = sub.add_parser("predict", help="score one message")
+    pr = sub.add_parser("predict", aliases=["p"], help="score one message")
     pr.add_argument("text")
     pr.add_argument("-c", "--context", default="")
     pr.add_argument("--threshold", type=float)
@@ -196,7 +219,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_batch)
 
     e = sub.add_parser(
-        "evaluate", help="metrics on a labelled CSV (response, context, label[, source])"
+        "evaluate",
+        aliases=["eval"],
+        help="metrics on a labelled CSV (response, context, label[, source])",
     )
     e.add_argument("data")
     e.add_argument("--threshold", type=float)
@@ -204,7 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
     _model_arg(e)
     e.set_defaults(func=cmd_evaluate)
 
-    s = sub.add_parser("serve", help="run the Gradio dashboard")
+    s = sub.add_parser("serve", aliases=["ui"], help="run the Gradio dashboard")
     s.add_argument("--model", default=None)
     s.add_argument("--host", default=None)
     s.add_argument("--port", type=int, default=None)
@@ -213,10 +238,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     h = sub.add_parser("hub", help="Hugging Face Hub maintenance")
     hs = h.add_subparsers(dest="hub_cmd", required=True)
-    rc = hs.add_parser("refresh-card", help="add model card + labels to the deployed model")
+    rc = hs.add_parser(
+        "refresh-card", aliases=["card"], help="add model card + labels to the deployed model"
+    )
     rc.add_argument("--repo", default=DEFAULT_MODEL_REPO)
     rc.add_argument("--dry-run", action="store_true")
-    ds = hs.add_parser("deploy-space", help="upload the dashboard to the Space")
+    ds = hs.add_parser("deploy-space", aliases=["deploy"], help="upload the dashboard to the Space")
     ds.add_argument("--space", default=DEFAULT_SPACE_REPO)
     ds.add_argument("--dry-run", action="store_true", help="only stage files locally")
     pu = hs.add_parser("push", help="upload a trained model folder")

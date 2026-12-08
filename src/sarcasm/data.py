@@ -43,6 +43,10 @@ def _find_reddit_file(cfg: DataConfig) -> str:
     for path in cfg.reddit_paths:
         if os.path.exists(path):
             return path
+    # Kaggle notebook with danofer/sarcasm attached as an input dataset.
+    hits = glob.glob(os.path.join("/kaggle/input", "**", REDDIT_CSV), recursive=True)
+    if hits:
+        return hits[0]
     try:
         import kagglehub
 
