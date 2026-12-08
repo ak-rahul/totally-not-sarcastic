@@ -1,0 +1,16 @@
+# Tiny CPU run to check the pipeline end to end (~1 min). Not a real model.
+model_name: hf-internal-testing/tiny-random-RobertaForSequenceClassification
+input_format: pair_or_single
+max_length: 64
+epochs: 1
+batch_size: 16
+eval_batch_size: 32
+lr: 1.0e-4
+precision: fp32
+output_dir: outputs/smoke
+hub_repo: null
+data:
+  sources: [tweet_eval, headlines, isarcasm, epic]
+  max_rows_per_source: 300
+  val_size: 0.2
+  test_size: 0.2

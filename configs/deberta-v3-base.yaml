@@ -1,0 +1,27 @@
+# Stronger encoder, usually a few F1 points above roberta-base on sarcasm.
+# Pushes to its own repo so the deployed roberta model is not overwritten;
+# point the Space at it with the SARCASM_MODEL variable once you are happy.
+# Colab T4 trains in fp32 (no bf16, DeBERTa-v3 is unstable in fp16): ~60-75 min.
+model_name: microsoft/deberta-v3-base
+input_format: pair_or_single
+max_length: 128
+epochs: 3
+batch_size: 16
+gradient_accumulation: 2
+eval_batch_size: 64
+lr: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.1
+label_smoothing: 0.05
+scheduler: cosine
+precision: auto
+early_stopping_patience: 2
+seed: 42
+output_dir: outputs/sarcasm-deberta
+hub_repo: AK-Rahul/sarcasm-deberta
+data:
+  sources: [reddit, tweet_eval, headlines, figlang2020, isarcasm, epic]
+  reddit_rows: 90000
+  val_size: 0.10
+  test_size: 0.10
+  balance: true

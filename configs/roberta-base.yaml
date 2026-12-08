@@ -1,0 +1,24 @@
+# Default: upgrades the deployed model AK-Rahul/sarcasm-roberta in place.
+# Colab T4: ~35-45 min.  Run:  sarcasm train --config configs/roberta-base.yaml --push
+model_name: roberta-base
+input_format: pair_or_single
+max_length: 128
+epochs: 3
+batch_size: 32
+eval_batch_size: 64
+lr: 2.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.06
+label_smoothing: 0.05
+scheduler: cosine
+precision: auto
+early_stopping_patience: 2
+seed: 42
+output_dir: outputs/sarcasm-roberta
+hub_repo: AK-Rahul/sarcasm-roberta
+data:
+  sources: [reddit, tweet_eval, headlines, figlang2020, isarcasm, epic]
+  reddit_rows: 90000
+  val_size: 0.10
+  test_size: 0.10
+  balance: true
