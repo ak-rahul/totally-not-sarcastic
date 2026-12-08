@@ -66,6 +66,33 @@ def _to_dataset(df: Any, tokenizer: Any, cfg: TrainConfig) -> Any:
     return ds.map(tok, batched=True, remove_columns=ds.column_names, desc="tokenize")
 
 
+def predict_logits(trainer: Any, ds: Any) -> np.ndarray:
+    """Logits for ``ds`` in dataset order.
+
+    ``trainer.predict`` reuses the length-grouped sampler for evaluation
+    (transformers 5), which shuffles rows; labels and sources from the
+    DataFrame would then no longer line up with the predictions.
+    """
+    import torch
+    from torch.utils.data import DataLoader
+
+    cols = [c for c in ("labels", "length") if c in ds.column_names]
+    loader = DataLoader(
+        ds.remove_columns(cols),
+        batch_size=trainer.args.per_device_eval_batch_size,
+        collate_fn=trainer.data_collator,
+        shuffle=False,
+    )
+    model = trainer.model.eval()
+    device = next(model.parameters()).device
+    out = []
+    with torch.no_grad():
+        for batch in loader:
+            batch = {k: v.to(device) for k, v in batch.items()}
+            out.append(model(**batch).logits.float().cpu())
+    return torch.cat(out).numpy()
+
+
 def train(cfg: TrainConfig, *, push: bool = False) -> Path:
     """Run the full pipeline and return the output directory."""
     import torch
@@ -160,12 +187,12 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
     runtime = time.time() - t0
 
     # ── calibrate on validation, report on test ─────────────────────────────
-    val_logits = trainer.predict(val_ds).predictions
+    val_logits = predict_logits(trainer, val_ds)
     temperature = ev.fit_temperature(val_logits, val_df["label"].tolist())
     val_probs = ev.softmax(val_logits / temperature)[:, 1]
     threshold = ev.best_threshold(val_df["label"].tolist(), val_probs)
 
-    test_logits = trainer.predict(test_ds).predictions
+    test_logits = predict_logits(trainer, test_ds)
     test_report = ev.report(
         test_logits,
         test_df["label"].tolist(),
