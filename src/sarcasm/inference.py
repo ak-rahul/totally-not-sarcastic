@@ -23,6 +23,20 @@ log = logging.getLogger(__name__)
 META_FILENAME = "training_meta.json"
 
 
+def fp32_kwargs() -> dict[str, Any]:
+    """``from_pretrained`` kwargs that load weights in float32.
+
+    transformers 5 loads in the checkpoint's dtype by default; DeBERTa-v3 is
+    stored in fp16, and fp16 master weights neither learn at lr 2e-5 nor stay
+    finite.
+    """
+    import transformers
+
+    version = tuple(int(x) for x in transformers.__version__.split(".")[:2])
+    key = "dtype" if version >= (4, 56) else "torch_dtype"
+    return {key: torch.float32}
+
+
 @dataclass(frozen=True)
 class Band:
     """Intensity band for a sarcasm probability."""
@@ -169,7 +183,9 @@ class SarcasmDetector:
 
         model_path = str(model_path)
         tokenizer = AutoTokenizer.from_pretrained(model_path, revision=revision)
-        model = AutoModelForSequenceClassification.from_pretrained(model_path, revision=revision)
+        model = AutoModelForSequenceClassification.from_pretrained(
+            model_path, revision=revision, **fp32_kwargs()
+        )
         meta = load_meta(model_path, revision=revision)
         dev = torch.device(device) if device else _default_device()
         if quantize is None:

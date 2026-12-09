@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pytest
+import torch
 
 from sarcasm.inference import BANDS, Prediction, SarcasmDetector, band_for, load_meta
 from sarcasm.text import ALWAYS_PAIR
@@ -119,3 +120,13 @@ def test_explain_occlusion(detector):
     assert detector.explain("   ") == []
     with pytest.raises(ValueError):
         detector.explain("x", method="shap")
+
+
+def test_fp16_checkpoint_loads_as_fp32(tiny_model, tokenizer, tmp_path):
+    from sarcasm.inference import SarcasmDetector
+
+    tiny_model.to(torch.float16).save_pretrained(tmp_path)
+    tiny_model.to(torch.float32)
+    tokenizer.save_pretrained(tmp_path)
+    det = SarcasmDetector.from_pretrained(str(tmp_path), device="cpu")
+    assert {p.dtype for p in det.model.parameters()} == {torch.float32}

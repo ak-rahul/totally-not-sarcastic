@@ -15,7 +15,7 @@ import numpy as np
 from sarcasm import data as data_mod
 from sarcasm import evaluate as ev
 from sarcasm.config import ID2LABEL, LABEL2ID, TrainConfig
-from sarcasm.inference import META_FILENAME
+from sarcasm.inference import META_FILENAME, fp32_kwargs
 from sarcasm.text import encode
 
 log = logging.getLogger(__name__)
@@ -155,7 +155,7 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
 
     # ── model ───────────────────────────────────────────────────────────────
     model = AutoModelForSequenceClassification.from_pretrained(
-        cfg.model_name, num_labels=2, id2label=ID2LABEL, label2id=LABEL2ID
+        cfg.model_name, num_labels=2, id2label=ID2LABEL, label2id=LABEL2ID, **fp32_kwargs()
     )
     precision = resolve_precision(cfg)
     n_params = sum(p.numel() for p in model.parameters()) / 1e6
