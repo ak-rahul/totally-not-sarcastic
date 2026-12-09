@@ -233,10 +233,11 @@ flowchart LR
 |---|---|---|:-:|
 | `roberta-base` *(default)* | `roberta-base` | `AK-Rahul/sarcasm-roberta` (upgrades the live model) | ~40 min |
 | `deberta-v3-base` | `microsoft/deberta-v3-base` | `AK-Rahul/sarcasm-deberta` | ~60–75 min |
-| `roberta-large` | `roberta-large` | `AK-Rahul/sarcasm-roberta-large` | ~60–80 min (T4 ×2) |
+| `roberta-large` | `roberta-large` | `AK-Rahul/sarcasm-roberta-large` | ~2 h (T4 ×2) |
+| `deberta-v3-large` | `microsoft/deberta-v3-large` | `AK-Rahul/sarcasm-deberta-large` | ~3–4 h (T4 ×2) |
 | `smoke` | tiny random model | | ~1 min, CPU |
 
-Override from the command line: `--epochs`, `--model-name`, `--output-dir`, `--hub-repo`, `--max-rows`. Pick datasets with `data.sources` in the YAML.
+Override from the command line: `--epochs`, `--model-name`, `--output-dir`, `--hub-repo`, `--max-rows`, or any key with `-s key=value` (e.g. `-s lr=2e-5`). Pick datasets with `data.sources`; repeat small ones in training with `data.upsample`, e.g. `-s 'data.upsample={isarcasm: 3, epic: 3}'`.
 
 <br>
 

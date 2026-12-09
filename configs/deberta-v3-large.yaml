@@ -1,0 +1,26 @@
+# Largest encoder here (435M params). Pushes to its own repo; the live model is untouched.
+# T4 trains in fp32 (DeBERTa-v3 is unstable in fp16): ~3-4 h on Kaggle T4 x2.
+# Run:  sarcasm train deberta-v3-large
+model_name: microsoft/deberta-v3-large
+input_format: pair_or_single
+max_length: 128
+epochs: 3
+batch_size: 8
+gradient_accumulation: 4
+eval_batch_size: 64
+lr: 1.0e-5
+weight_decay: 0.01
+warmup_ratio: 0.1
+label_smoothing: 0.05
+scheduler: cosine
+precision: auto
+early_stopping_patience: 2
+seed: 42
+output_dir: outputs/sarcasm-deberta-large
+hub_repo: AK-Rahul/sarcasm-deberta-large
+data:
+  sources: [reddit, tweet_eval, headlines, figlang2020, isarcasm, epic]
+  reddit_rows: 90000
+  val_size: 0.10
+  test_size: 0.10
+  balance: true

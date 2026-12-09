@@ -63,3 +63,21 @@ def test_summarize():
     s = data.summarize(_df([("a", "c", 1, "x"), ("b", "", 0, "x"), ("c", "", 1, "y")]))
     assert s["all"] == {"rows": 3, "sarcastic": 2, "with_context": 1}
     assert s["x"]["with_context"] == 1
+
+
+def test_upsample_repeats_only_listed_sources():
+    df = pd.DataFrame(
+        {
+            "response": [f"r{i}" for i in range(6)],
+            "context": "",
+            "label": [0, 1] * 3,
+            "source": ["reddit"] * 4 + ["epic"] * 2,
+        }
+    )
+    out = data.upsample(df, {"epic": 2.5})
+    counts = out["source"].value_counts()
+    assert counts["reddit"] == 4
+    assert counts["epic"] == 5
+    assert data.upsample(df, {}) is df
+    with pytest.raises(ValueError):
+        data.upsample(df, {"nope": 2})

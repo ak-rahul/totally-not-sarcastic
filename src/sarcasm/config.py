@@ -43,6 +43,8 @@ class DataConfig:
     val_size: float = 0.10
     test_size: float = 0.10
     balance: bool = True
+    # Repeat a source's training rows, e.g. {isarcasm: 3}. Val/test are untouched.
+    upsample: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass

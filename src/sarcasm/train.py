@@ -146,6 +146,7 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         df, val_size=cfg.data.val_size, test_size=cfg.data.test_size, seed=cfg.seed
     )
     data_mod.save_splits({"train": train_df, "val": val_df, "test": test_df}, out)
+    train_df = data_mod.upsample(train_df, cfg.data.upsample, seed=cfg.seed)
     log.info("train=%d val=%d test=%d", len(train_df), len(val_df), len(test_df))
 
     tokenizer = AutoTokenizer.from_pretrained(cfg.model_name)

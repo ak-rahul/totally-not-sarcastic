@@ -1,5 +1,5 @@
 # Bigger RoBERTa (355M params). Pushes to its own repo; the live model is untouched.
-# Kaggle T4 x2 (fp16): ~60-80 min.  Run:  sarcasm train roberta-large
+# Kaggle T4 x2 (fp16): ~2 h.  Run:  sarcasm train roberta-large
 model_name: roberta-large
 input_format: pair_or_single
 max_length: 128

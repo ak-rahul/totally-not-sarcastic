@@ -276,6 +276,30 @@ def split(
     )
 
 
+def upsample(df: pd.DataFrame, factors: dict[str, float], seed: int = 42) -> pd.DataFrame:
+    """Repeat each listed source's rows ``factor`` times (fractions sample the rest).
+
+    Small sources (isarcasm, epic) are otherwise swamped by reddit. Apply to the
+    training split only, so validation and test keep their natural mix.
+    """
+    if not factors:
+        return df
+    unknown = set(factors) - set(LOADERS)
+    if unknown:
+        raise ValueError(f"unknown source in upsample: {sorted(unknown)}")
+    extra = []
+    for name, factor in factors.items():
+        if factor < 1:
+            raise ValueError(f"upsample factor must be >= 1, got {name}={factor}")
+        rows = df[df["source"] == name]
+        whole, frac = divmod(float(factor), 1)
+        extra += [rows] * (int(whole) - 1)
+        if frac:
+            extra.append(rows.sample(frac=frac, random_state=seed))
+    out = pd.concat([df, *extra], ignore_index=True)
+    return out.sample(frac=1, random_state=seed).reset_index(drop=True)
+
+
 def summarize(df: pd.DataFrame) -> dict[str, dict[str, int]]:
     """Row, sarcastic and with-context counts per source (plus 'all')."""
     out: dict[str, dict[str, int]] = {}
