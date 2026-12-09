@@ -7,6 +7,7 @@ Short aliases: ``p`` (predict), ``ui`` (serve), ``eval`` (evaluate),
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import logging
 import os
@@ -51,12 +52,28 @@ def resolve_config(name: str) -> str:
     raise SystemExit(f"config {name!r} not found (try roberta-base, deberta-v3-base or smoke)")
 
 
+def parse_set(item: str) -> tuple[str, object]:
+    """``key=value`` -> (key, YAML-parsed value), e.g. ``max_length=256``, ``data.balance=false``."""
+    import yaml
+
+    key, sep, value = item.partition("=")
+    if not sep or not key:
+        raise SystemExit(f"--set expects key=value, got {item!r}")
+    parsed = yaml.safe_load(value)
+    if isinstance(parsed, str):  # YAML 1.1 reads "3e-5" as a string
+        with contextlib.suppress(ValueError):
+            parsed = float(parsed)
+    return key.strip(), parsed
+
+
 def cmd_train(args: argparse.Namespace) -> int:
     from sarcasm.config import TrainConfig
     from sarcasm.train import train
 
+    sets = dict(parse_set(item) for item in args.set or [])
     cfg = TrainConfig.from_yaml(
         resolve_config(args.config_opt or args.config),
+        **sets,
         model_name=args.model_name,
         output_dir=args.output_dir,
         epochs=args.epochs,
@@ -190,6 +207,13 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--epochs", type=int)
     t.add_argument("--hub-repo")
     t.add_argument("--max-rows", type=int, help="cap rows per source (quick runs)")
+    t.add_argument(
+        "-s",
+        "--set",
+        action="append",
+        metavar="KEY=VALUE",
+        help="override any config key, e.g. -s max_length=256 -s lr=3e-5 (repeatable)",
+    )
     t.set_defaults(func=cmd_train)
 
     pr = sub.add_parser("predict", aliases=["p"], help="score one message")

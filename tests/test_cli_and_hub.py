@@ -128,3 +128,17 @@ def test_space_sdk_version_matches_lock():
     gradio = pytest.importorskip("gradio")
     fm = _front_matter((ROOT / "deploy/space_README.md").read_text(encoding="utf-8"))
     assert fm["sdk_version"] == gradio.__version__
+
+
+def test_train_set_overrides(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        "sarcasm.train.train", lambda cfg, push: seen.setdefault("cfg", cfg) and ROOT
+    )
+    cli.main(
+        ["train", "smoke", "-s", "max_length=256", "-s", "lr=3e-5", "-s", "data.balance=false"]
+    )
+    cfg = seen["cfg"]
+    assert (cfg.max_length, cfg.lr, cfg.data.balance) == (256, 3e-5, False)
+    with pytest.raises(SystemExit):
+        cli.parse_set("max_length")

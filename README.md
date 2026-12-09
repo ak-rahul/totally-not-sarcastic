@@ -103,7 +103,7 @@ sarcasm ui                                  # dashboard on http://127.0.0.1:7860
 | `sarcasm batch in.csv out.csv` | Score a CSV (`text` + optional `context` column) |
 | `sarcasm eval labelled.csv` | Metrics on `response, context, label[, source]`; `--full` adds calibration |
 | `sarcasm ui` | Run the dashboard (`--share` for a public link) |
-| `sarcasm train` | Train with `configs/roberta-base.yaml`; `sarcasm train deberta-v3-base --push` for another config |
+| `sarcasm train` | Train with `configs/roberta-base.yaml`; `sarcasm train deberta-v3-base --push` for another config; `-s max_length=256` overrides any key |
 | `sarcasm hub card` · `sarcasm hub deploy` | Refresh the model card · deploy the Space |
 
 Long names (`predict`, `serve`, `evaluate`, `refresh-card`, `deploy-space`) still work. Model commands take `--model` (default `$SARCASM_MODEL`, else `AK-Rahul/sarcasm-roberta`) and `--quantize` for int8 CPU inference.
