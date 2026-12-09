@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -115,8 +116,12 @@ def predict_logits(trainer: Any, ds: Any) -> np.ndarray:
     return torch.cat(out).numpy()
 
 
-def train(cfg: TrainConfig, *, push: bool = False) -> Path:
-    """Run the full pipeline and return the output directory."""
+def train(cfg: TrainConfig, *, push: bool = False, resume: bool = False) -> Path:
+    """Run the full pipeline and return the output directory.
+
+    ``resume`` continues from the newest checkpoint in ``<output_dir>/checkpoints``
+    when there is one (the data split is rebuilt identically from the seed).
+    """
     import torch
     import transformers
     from transformers import (
@@ -128,6 +133,7 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         TrainerCallback,
         set_seed,
     )
+    from transformers.trainer_utils import get_last_checkpoint
 
     from sarcasm.model_card import render
 
@@ -186,8 +192,9 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         label_smoothing_factor=cfg.label_smoothing,
         fp16=precision == "fp16",
         bf16=precision == "bf16",
-        eval_strategy="epoch",
-        save_strategy="epoch",
+        eval_strategy="steps" if cfg.eval_steps else "epoch",
+        save_strategy="steps" if cfg.eval_steps else "epoch",
+        **({"eval_steps": cfg.eval_steps, "save_steps": cfg.eval_steps} if cfg.eval_steps else {}),
         logging_steps=50,
         save_total_limit=2,
         load_best_model_at_end=True,
@@ -213,8 +220,13 @@ def train(cfg: TrainConfig, *, push: bool = False) -> Path:
         ],
     )
     log.info("training %s (%.0fM params, %s)", cfg.model_name, n_params, precision)
+    last = (
+        get_last_checkpoint(args.output_dir) if resume and os.path.isdir(args.output_dir) else None
+    )
+    if last:
+        log.info("resuming from %s", last)
     t0 = time.time()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=last)
     runtime = time.time() - t0
 
     # ── calibrate on validation, report on test ─────────────────────────────

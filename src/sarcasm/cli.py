@@ -80,7 +80,7 @@ def cmd_train(args: argparse.Namespace) -> int:
         hub_repo=args.hub_repo,
         **{"data.max_rows_per_source": args.max_rows},
     )
-    out = train(cfg, push=args.push)
+    out = train(cfg, push=args.push, resume=args.resume)
     print(f"saved to {out}")
     return 0
 
@@ -202,6 +202,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     t.add_argument("--config", dest="config_opt", help=argparse.SUPPRESS)
     t.add_argument("--push", action="store_true", help="push to hub_repo when done")
+    t.add_argument(
+        "--resume", action="store_true", help="continue from the last checkpoint in output-dir"
+    )
     t.add_argument("--model-name")
     t.add_argument("--output-dir")
     t.add_argument("--epochs", type=int)

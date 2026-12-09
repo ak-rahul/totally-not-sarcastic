@@ -132,13 +132,19 @@ def test_space_sdk_version_matches_lock():
 
 def test_train_set_overrides(monkeypatch):
     seen = {}
-    monkeypatch.setattr(
-        "sarcasm.train.train", lambda cfg, push: seen.setdefault("cfg", cfg) and ROOT
-    )
+
+    def fake_train(cfg, push, resume):
+        seen.update(cfg=cfg, resume=resume)
+        return ROOT
+
+    monkeypatch.setattr("sarcasm.train.train", fake_train)
     cli.main(
         ["train", "smoke", "-s", "max_length=256", "-s", "lr=3e-5", "-s", "data.balance=false"]
     )
     cfg = seen["cfg"]
     assert (cfg.max_length, cfg.lr, cfg.data.balance) == (256, 3e-5, False)
+    assert seen["resume"] is False
+    cli.main(["train", "smoke", "--resume", "-s", "eval_steps=200"])
+    assert seen["resume"] is True and seen["cfg"].eval_steps == 200
     with pytest.raises(SystemExit):
         cli.parse_set("max_length")

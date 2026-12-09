@@ -64,6 +64,9 @@ class TrainConfig:
     scheduler: str = "cosine"
     precision: str = "auto"  # auto | fp16 | bf16 | fp32
     early_stopping_patience: int = 2
+    # Evaluate + checkpoint every N optimizer steps instead of once per epoch, so a
+    # dropped session (free Colab) loses at most N steps when resumed.
+    eval_steps: int | None = None
     seed: int = 42
     output_dir: str = "outputs/sarcasm-roberta"
     hub_repo: str | None = DEFAULT_MODEL_REPO
