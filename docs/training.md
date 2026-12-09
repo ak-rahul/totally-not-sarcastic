@@ -22,14 +22,30 @@ That installs uv, clones the repo, trains `roberta-base` and pushes it to `AK-Ra
 
 Results land in `/kaggle/working/totally-not-sarcastic/outputs/<name>/`: the model, `training_meta.json` (metrics, per-source results, calibration, config), a model card and the data splits.
 
-## On Colab or a local GPU
+## On Colab (free T4)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ak-rahul/totally-not-sarcastic/blob/main/scripts/colab.ipynb)
+
+Pick **T4 GPU**, set `CONFIG` / `SETS` / `NAME` in the first cell, **Run all**. Everything lands in `MyDrive/sarcasm-runs/<NAME>/`, including `compare.json` (new model vs the live v1 on the same test split).
+
+Free sessions drop. Reconnect and **Run all** again: it resumes from the last checkpoint, saved every `EVAL_STEPS` steps. Checkpoints hold optimizer state, so keep ~12 GB free on Drive for the large models.
+
+| Config | Free T4 (one GPU) |
+|---|:-:|
+| `roberta-base` | ~1 h |
+| `roberta-large` | ~4 h |
+| `deberta-v3-large` | ~8 h fp32, so 2–3 sessions; `-s precision=fp16` may halve it (untested, training stops by itself if it diverges) |
+
+Reddit SARC: put `danofer-sarcasm.zip` in the root of your Drive, or add `KAGGLE_USERNAME` and `KAGGLE_KEY` to Colab Secrets.
+
+## Local GPU
 
 ```bash
-uv pip install --system --no-sources -e ".[train]"   # Colab: keeps its CUDA torch
-sarcasm train --push
+uv pip install --system --no-sources -e ".[train]"
+sarcasm train roberta-large --resume
 ```
 
-On Colab, put `HF_TOKEN` in Colab Secrets and `danofer-sarcasm.zip` in the root of your Drive (or let `kagglehub` fetch it).
+`--resume` continues from `<output_dir>/checkpoints`; `-s eval_steps=1000` checkpoints more often than once per epoch.
 
 ## Data
 

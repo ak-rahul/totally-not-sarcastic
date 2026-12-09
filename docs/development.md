@@ -30,7 +30,7 @@ totally-not-sarcastic/
 ├── configs/                  training configs (YAML)
 ├── deploy/space_README.md    Space card, copied on deploy
 ├── docs/                     usage, training, development
-├── scripts/kaggle.sh         one-cell Kaggle training
+├── scripts/                  kaggle.sh (one cell) · colab.ipynb (resumable, free T4)
 ├── src/sarcasm/
 │   ├── text.py               cleaning + the one input encoder used everywhere
 │   ├── config.py             TrainConfig / DataConfig

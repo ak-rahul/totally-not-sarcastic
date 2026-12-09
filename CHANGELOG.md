@@ -52,11 +52,17 @@ removed; they remain in git history.
   `configs/<name>.yaml`.
 - Kaggle training in one cell (`scripts/kaggle.sh`): reads `HF_TOKEN` from
   Kaggle secrets and Reddit SARC from an attached `danofer/sarcasm` input.
+- Colab notebook (`scripts/colab.ipynb`) for the free T4: writes to Drive,
+  checkpoints every `eval_steps` and resumes with `sarcasm train --resume`
+  after a dropped session.
+- `sarcasm train -s key=value` overrides any config key; `data.upsample`
+  repeats small sources in the training split only.
 - Dashboard: thread tab, CSV upload and download in batch, threshold slider,
   explanation shown after the verdict, model tab built from metadata, API tab,
   public `/score` and `/score_thread` endpoints.
 - YAML configs for `roberta-base` (default, upgrades the deployed model),
-  `deberta-v3-base` and a one-minute CPU smoke run.
+  `deberta-v3-base`, `roberta-large`, `deberta-v3-large` and a one-minute CPU
+  smoke run.
 - Generated model card; `hub refresh-card` upgrades the already-deployed v1
   model repo without retraining.
 - Tests (pytest, tiny model), ruff and GitHub Actions CI.
