@@ -24,11 +24,19 @@ Results land in `/kaggle/working/totally-not-sarcastic/outputs/<name>/`: the mod
 
 ## On Colab (free T4)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ak-rahul/totally-not-sarcastic/blob/main/scripts/colab.ipynb)
+**Runtime → T4 GPU**, then one cell (`NAME` is the run's folder on Drive):
 
-Pick **T4 GPU**, set `CONFIG` / `SETS` / `NAME` in the first cell, **Run all**. Everything lands in `MyDrive/sarcasm-runs/<NAME>/`, including `compare.json` (new model vs the live v1 on the same test split).
+```python
+from google.colab import drive; drive.mount("/content/drive")
+CONFIG, SETS, NAME = "roberta-large", "", "roberta-large"
+!curl -LsSf https://astral.sh/uv/install.sh | sh
+!git clone -q --depth 1 https://github.com/ak-rahul/totally-not-sarcastic /content/repo
+%cd /content/repo
+!~/.local/bin/uv pip install --system --no-sources -q -e ".[train]"
+!sarcasm train {CONFIG} {SETS} -s eval_steps=1000 -s early_stopping_patience=4 --resume --output-dir /content/drive/MyDrive/sarcasm-runs/{NAME}
+```
 
-Free sessions drop. Reconnect and **Run all** again: it resumes from the last checkpoint, saved every `EVAL_STEPS` steps. Checkpoints hold optimizer state, so keep ~12 GB free on Drive for the large models.
+Free sessions drop. Reconnect and run the cell again: `--resume` continues from the last checkpoint, saved every 1000 steps. Checkpoints hold optimizer state, so keep ~12 GB free on Drive for the large models.
 
 | Config | Free T4 (one GPU) |
 |---|:-:|

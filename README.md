@@ -60,7 +60,7 @@ CLI, Python library, dashboard tabs, calling the Space, the six sarcasm bands.
 <td width="33%" valign="top">
 
 ### [🧪 Train](docs/training.md)
-One cell on Kaggle or a resumable Colab notebook; datasets, configs, overrides.
+One cell on Kaggle or Colab (resumes after a dropped session); datasets, configs, overrides.
 
 </td>
 <td width="33%" valign="top">

@@ -52,9 +52,8 @@ removed; they remain in git history.
   `configs/<name>.yaml`.
 - Kaggle training in one cell (`scripts/kaggle.sh`): reads `HF_TOKEN` from
   Kaggle secrets and Reddit SARC from an attached `danofer/sarcasm` input.
-- Colab notebook (`scripts/colab.ipynb`) for the free T4: writes to Drive,
-  checkpoints every `eval_steps` and resumes with `sarcasm train --resume`
-  after a dropped session.
+- `sarcasm train --resume` and `eval_steps` checkpoints, so a dropped free
+  Colab session continues where it stopped.
 - `sarcasm train -s key=value` overrides any config key; `data.upsample`
   repeats small sources in the training split only.
 - Dashboard: thread tab, CSV upload and download in batch, threshold slider,
