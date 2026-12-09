@@ -33,16 +33,18 @@ CONFIG, SETS, NAME = "roberta-large", "", "roberta-large"
 !git clone -q --depth 1 https://github.com/ak-rahul/totally-not-sarcastic /content/repo
 %cd /content/repo
 !~/.local/bin/uv pip install --system --no-sources -q -e ".[train]"
-!sarcasm train {CONFIG} {SETS} -s eval_steps=1000 -s early_stopping_patience=4 --resume --output-dir /content/drive/MyDrive/sarcasm-runs/{NAME}
+!sarcasm train {CONFIG} {SETS} --resume --output-dir /content/drive/MyDrive/sarcasm-runs/{NAME}
 ```
 
-Free sessions drop. Reconnect and run the cell again: `--resume` continues from the last checkpoint, saved every 1000 steps. Checkpoints hold optimizer state, so keep ~12 GB free on Drive for the large models.
+Same model as on Kaggle: each config sets `global_batch`, and one GPU makes it up with gradient accumulation.
+
+Free sessions drop. Reconnect and run the cell again: `--resume` continues from the last checkpoint (one per epoch; `-s eval_steps=4000` saves more often, but picks the best checkpoint from a different set). Checkpoints hold optimizer state, so keep ~12 GB free on Drive for the large models, and empty Drive's Trash if space runs out: rotated checkpoints can land there.
 
 | Config | Free T4 (one GPU) |
 |---|:-:|
-| `roberta-base` | ~1 h |
-| `roberta-large` | ~4 h |
-| `deberta-v3-large` | ~8 h fp32, so 2–3 sessions; `-s precision=fp16` may halve it (untested, training stops by itself if it diverges) |
+| `roberta-base` | ~30 min |
+| `roberta-large` | ~1 h |
+| `deberta-v3-large` | ~2–4 h fp32; `-s precision=fp16` may be faster (untested; training stops by itself if it diverges) |
 
 Reddit SARC: put `danofer-sarcasm.zip` in the root of your Drive, or add `KAGGLE_USERNAME` and `KAGGLE_KEY` to Colab Secrets.
 
@@ -53,7 +55,7 @@ uv pip install --system --no-sources -e ".[train]"
 sarcasm train roberta-large --resume
 ```
 
-`--resume` continues from `<output_dir>/checkpoints`; `-s eval_steps=1000` checkpoints more often than once per epoch.
+`--resume` continues from `<output_dir>/checkpoints`; `-s eval_steps=4000` checkpoints more often than once per epoch.
 
 ## Data
 

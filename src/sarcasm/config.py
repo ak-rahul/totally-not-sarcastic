@@ -56,6 +56,9 @@ class TrainConfig:
     batch_size: int = 32
     eval_batch_size: int = 64
     gradient_accumulation: int = 1
+    # Examples per optimizer step. When set, gradient_accumulation is derived from
+    # the GPU count, so one GPU (Colab) and two (Kaggle) train the same model.
+    global_batch: int | None = None
     lr: float = 2e-5
     weight_decay: float = 0.01
     warmup_ratio: float = 0.06

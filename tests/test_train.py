@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 from sarcasm import train as train_mod
@@ -59,3 +60,12 @@ def test_check_finite_stops_on_nan_gradients():
         except train_mod.DivergenceError:
             continue
         raise AssertionError(f"{bad!r} not caught")
+
+
+def test_global_batch_sets_accumulation_from_gpu_count():
+    cfg = TrainConfig(batch_size=16, global_batch=32)
+    assert train_mod.accumulation_steps(cfg, 1) == 2  # Colab T4
+    assert train_mod.accumulation_steps(cfg, 2) == 1  # Kaggle T4 x2
+    assert train_mod.accumulation_steps(TrainConfig(gradient_accumulation=3), 2) == 3
+    with pytest.raises(ValueError):
+        train_mod.accumulation_steps(TrainConfig(batch_size=16, global_batch=40), 2)

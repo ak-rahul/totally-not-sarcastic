@@ -6,7 +6,7 @@ input_format: pair_or_single
 max_length: 128
 epochs: 3
 batch_size: 8
-gradient_accumulation: 4
+global_batch: 64  # per optimizer step, on any number of GPUs
 eval_batch_size: 64
 lr: 1.0e-5
 weight_decay: 0.01

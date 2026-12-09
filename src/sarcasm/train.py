@@ -37,6 +37,19 @@ def resolve_precision(cfg: TrainConfig) -> str:
     return "fp32" if "deberta" in cfg.model_name.lower() else "fp16"
 
 
+def accumulation_steps(cfg: TrainConfig, n_devices: int) -> int:
+    """Gradient accumulation that reaches ``cfg.global_batch`` on ``n_devices`` GPUs."""
+    if not cfg.global_batch:
+        return cfg.gradient_accumulation
+    per_step = cfg.batch_size * n_devices
+    if cfg.global_batch % per_step:
+        raise ValueError(
+            f"global_batch {cfg.global_batch} is not a multiple of "
+            f"batch_size {cfg.batch_size} x {n_devices} GPU(s)"
+        )
+    return cfg.global_batch // per_step
+
+
 def _training_args(**kwargs: Any) -> Any:
     """TrainingArguments across transformers 4.x and 5.x."""
     from transformers import TrainingArguments
@@ -169,7 +182,8 @@ def train(cfg: TrainConfig, *, push: bool = False, resume: bool = False) -> Path
 
     # Trainer splits each batch over all visible GPUs (e.g. Kaggle T4 x2).
     n_devices = max(1, torch.cuda.device_count())
-    global_batch = cfg.batch_size * n_devices * cfg.gradient_accumulation
+    accum = accumulation_steps(cfg, n_devices)
+    global_batch = cfg.batch_size * n_devices * accum
     steps_per_epoch = max(1, len(train_ds) // global_batch)
     warmup_steps = int(steps_per_epoch * cfg.epochs * cfg.warmup_ratio)
 
@@ -183,7 +197,7 @@ def train(cfg: TrainConfig, *, push: bool = False, resume: bool = False) -> Path
         num_train_epochs=cfg.epochs,
         per_device_train_batch_size=cfg.batch_size,
         per_device_eval_batch_size=cfg.eval_batch_size,
-        gradient_accumulation_steps=cfg.gradient_accumulation,
+        gradient_accumulation_steps=accum,
         learning_rate=cfg.lr,
         weight_decay=cfg.weight_decay,
         warmup_steps=warmup_steps,
@@ -219,7 +233,16 @@ def train(cfg: TrainConfig, *, push: bool = False, resume: bool = False) -> Path
             _StopOnNaN(),
         ],
     )
-    log.info("training %s (%.0fM params, %s)", cfg.model_name, n_params, precision)
+    log.info(
+        "training %s (%.0fM params, %s, batch %d = %d x %d GPU x %d accumulation)",
+        cfg.model_name,
+        n_params,
+        precision,
+        global_batch,
+        cfg.batch_size,
+        n_devices,
+        accum,
+    )
     last = (
         get_last_checkpoint(args.output_dir) if resume and os.path.isdir(args.output_dir) else None
     )
